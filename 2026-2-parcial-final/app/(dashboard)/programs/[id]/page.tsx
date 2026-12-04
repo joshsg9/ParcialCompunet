@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getProgram } from "@/lib/program-api";
+import { getStudents } from "@/lib/student-api";
+import { AssignStudentsForm } from "@/components/programs/AssignStudentsForm";
 
 export async function generateMetadata({ params }: PageProps<"/programs/[id]">): Promise<Metadata> {
     const { id } = await params;
@@ -12,11 +14,14 @@ export async function generateMetadata({ params }: PageProps<"/programs/[id]">):
 
 async function ProgramDetail({ params }: Pick<PageProps<"/programs/[id]">, "params">) {
     const { id } = await params;
-    const program = await getProgram(id);
+    const [program, allStudents] = await Promise.all([getProgram(id), getStudents()]);
 
     if (!program) notFound();
 
     const students = program.students ?? [];
+
+    const enrolledIds = new Set(students.map((student) => student.id));
+    const available = allStudents.filter((student) => !enrolledIds.has(student.id));
 
     return (
         <article className="space-y-6">
@@ -51,6 +56,11 @@ async function ProgramDetail({ params }: Pick<PageProps<"/programs/[id]">, "para
                     </p>
                 )}
             </section>
+
+            <AssignStudentsForm
+                programId={program.id}
+                students={available.map(({ id, name, email }) => ({ id, name, email }))}
+            />
         </article>
     );
 }

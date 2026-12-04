@@ -33,7 +33,20 @@ export async function getProgram(id: string): Promise<Program | null> {
 
 export type { NewProgram, Program };
 
-// TODO Reto 3: createProgram(program: NewProgram, token) -> POST /program
+function authHeaders(token: string) {
+    return { headers: { Authorization: `Bearer ${token}` } };
+}
 
-// TODO Reto 4: assignStudents(programId, studentIds, token) -> PATCH /program/:id/students
+export async function createProgram(program: NewProgram, token: string) {
+    const { data } = await api.post<Program>("/program", program, authHeaders(token));
+    return data;
+}
 
+export async function assignStudents(programId: string, studentIds: string[], token: string) {
+    const { data } = await api.patch<Program>(
+        `/program/${encodeURIComponent(programId)}/students`,
+        { studentIds },
+        authHeaders(token),
+    );
+    return data;
+}
